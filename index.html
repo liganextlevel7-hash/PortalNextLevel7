@@ -171,7 +171,7 @@
     background: #ffe1a6;
   }
   .esfera { display: grid; place-items: center; color: #172d22; font: 700 clamp(8px, 1.4vw, 12px) system-ui; }
-  .esfera img { display: block; width: 100%; height: 100%; padding: 13%; object-fit: contain; }
+  .esfera img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
   @keyframes colgar {
     from { opacity: 0; transform: translate(-50%, calc(-50% - 42px)) rotate(-17deg) scale(.76); }
     to { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(1); }
@@ -257,7 +257,7 @@
   const TIERS = 8;
   const tier = i => { const top = 182 + i * 55; return { top, bot: top + 104, half: (56 + i * 25) * TS }; };
 
-  const equipos = [["Unión 8", "https://i.imgur.com/Qrx4JSj.png"], ["Cuervos F.C", "https://i.imgur.com/fGQAhE5.png"], ["Pumas", "https://i.imgur.com/5TAVBS7.png"], ["Soldados Del Amor", "https://i.imgur.com/gBvmM4v.png"], ["Rivera F.C.", "https://i.imgur.com/wmLQeCH.png"], ["Real Alcoholicos", "https://i.imgur.com/TUYE08R.png"], ["Real Family Chautenco", "https://i.imgur.com/5mWpBQy.png"], ["USG Warriors", "https://i.imgur.com/zUt8iGN.png"], ["Puebla 450", "https://i.imgur.com/YsJU3aK.png"], ["Dragones F.C.", "https://i.imgur.com/XfP232x.png"], ["Amigos F.C.", "https://i.imgur.com/4ldmCAI.png"], ["Diablos", "https://i.imgur.com/cyUvWQH.png"], ["Atletico San Francisco", "https://i.imgur.com/qK91bZh.png"], ["Sporting F.C.", "https://i.imgur.com/BlDh1zy.png"], ["Deportivo Azul", "https://i.imgur.com/PAdWFw8.png"], ["Galácticos F.C.", "https://i.imgur.com/Ja5t1Zz.png"]];
+  const equipos = [["Soldados Del Amor", "https://i.imgur.com/gBvmM4v.png"], ["Cuervos F.C", "https://i.imgur.com/fGQAhE5.png"], ["Unión 8", "https://i.imgur.com/Qrx4JSj.png"], ["Pumas", "https://i.imgur.com/5TAVBS7.png"], ["Rivera F.C.", "https://i.imgur.com/wmLQeCH.png"], ["Real Alcoholicos", "https://i.imgur.com/TUYE08R.png"], ["Real Family Chautenco", "https://i.imgur.com/5mWpBQy.png"], ["USG Warriors", "https://i.imgur.com/zUt8iGN.png"], ["Puebla 450", "https://i.imgur.com/YsJU3aK.png"], ["Dragones F.C.", "https://i.imgur.com/XfP232x.png"], ["Amigos F.C.", "https://i.imgur.com/4ldmCAI.png"], ["Diablos", "https://i.imgur.com/cyUvWQH.png"], ["Atletico San Francisco", "https://i.imgur.com/qK91bZh.png"], ["Sporting F.C.", "https://i.imgur.com/BlDh1zy.png"], ["Deportivo Azul", "https://i.imgur.com/PAdWFw8.png"], ["Galácticos F.C.", "https://i.imgur.com/Ja5t1Zz.png"]];
   const esferas = equipos.map(([nombre, url], index) => {
     const esfera = document.createElement('span');
     esfera.className = 'esfera';
