@@ -7,11 +7,23 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
+  html, body { height: 100%; }
   body {
-    background: #050a05;
+    background: #080c2a;
     color: white;
     font-family: Arial, sans-serif;
     min-height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Árbol de Navidad en ASCII (fondo, ocupa toda la pantalla) */
+  #arbol {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    display: block;
   }
 
   .header {
@@ -22,7 +34,7 @@
     z-index: 5;
     text-align: center;
     padding: 22px 20px 10px;
-    pointer-events: none; /* deja pasar los clics hacia el fondo/torneo de abajo */
+    pointer-events: none;
   }
   .logo-oficial {
     width: 190px;
@@ -47,71 +59,31 @@
     text-shadow: 0 0 12px rgba(255,255,255,0.5), 0 2px 6px rgba(0,0,0,0.8);
   }
 
-  .torneos {
-    display: flex;
-    flex-wrap: wrap;
-    min-height: 100vh;
-  }
-
-  .torneo-mitad {
-    flex: 1 1 50%;
-    min-width: 300px;
-    min-height: 100vh;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-bottom: 8%;
-    text-decoration: none;
-    background-size: cover;
-    background-position: center;
-    position: relative;
-    overflow: hidden;
-  }
-
+  /* Único torneo: logo del Domingo, abajo al centro sobre la nieve */
   .torneo-mitad.domingo {
-    background-image:
-      linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.65) 100%),
-      url('fondodomingo.png');
+    position: fixed;
+    left: 50%;
+    bottom: 3%;
+    transform: translateX(-50%);
+    z-index: 6;
+    text-decoration: none;
+    display: block;
+    width: min(34vw, 190px);
+    min-width: 120px;
   }
-  .torneo-mitad.jueves {
-    background-image:
-      linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.65) 100%),
-      url('fodojueves.png');
-  }
-
   .torneo-logo {
-    width: 34%;
-    max-width: 200px;
+    width: 100%;
+    display: block;
     transition: transform 0.3s ease, filter 0.3s ease;
-  }
-
-  .torneo-mitad.domingo .torneo-logo {
     filter: drop-shadow(0 0 18px rgba(57,255,20,0.65)) drop-shadow(0 0 40px rgba(57,255,20,0.3));
   }
-  .torneo-mitad.jueves .torneo-logo {
-    filter: drop-shadow(0 0 18px rgba(0,180,255,0.65)) drop-shadow(0 0 40px rgba(0,180,255,0.3));
-  }
-
-  .torneo-mitad:hover .torneo-logo {
-    transform: scale(1.08);
-  }
   .torneo-mitad.domingo:hover .torneo-logo {
+    transform: scale(1.08);
     filter: drop-shadow(0 0 28px rgba(57,255,20,0.9)) drop-shadow(0 0 55px rgba(57,255,20,0.5));
   }
-  .torneo-mitad.jueves:hover .torneo-logo {
-    filter: drop-shadow(0 0 28px rgba(0,180,255,0.9)) drop-shadow(0 0 55px rgba(0,180,255,0.5));
-  }
 
-  /* En móvil, apilado (uno arriba, uno abajo) según pediste */
   @media (max-width: 700px) {
-    .torneo-mitad {
-      flex: 1 1 100%;
-      min-height: 50vh;
-    }
     .header {
-      position: static;
-      background: linear-gradient(180deg, #000 60%, transparent);
-      pointer-events: auto;
       padding: 18px 16px 14px;
     }
     .logo-oficial {
@@ -126,34 +98,245 @@
   }
 
   .footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
     text-align: center;
-    padding: 14px;
+    padding: 6px;
     font-size: 11px;
-    color: #555;
+    color: #8b97a6;
+    pointer-events: none;
   }
 </style>
 </head>
 <body>
 
+<canvas id="arbol" aria-hidden="true"></canvas>
+
 <div class="header">
   <img src="logo-liga.png" alt="Next Level 7" class="logo-oficial">
   <h1>LIGA NEXT LEVEL 7</h1>
-  <p>Selecciona tu torneo</p>
+  <p>¡Feliz Navidad!</p>
 </div>
 
-<div class="torneos">
-
-  <a href="https://liganextlevel7-hash.github.io/SitioOficialNextLevel7/" class="torneo-mitad domingo" target="_blank">
-    <img src="logo-domingo.png" alt="Torneo Domingo" class="torneo-logo">
-  </a>
-
-  <a href="https://liganextlevel7-hash.github.io/ligamixtajueves/" class="torneo-mitad jueves" target="_blank">
-    <img src="logo-Jueves.png" alt="Torneo Mixto Jueves" class="torneo-logo">
-  </a>
-
-</div>
+<a href="https://liganextlevel7-hash.github.io/SitioOficialNextLevel7/" class="torneo-mitad domingo" target="_blank" rel="noopener">
+  <img src="logo-domingo.png" alt="Torneo Domingo" class="torneo-logo">
+</a>
 
 <div class="footer">© 2026 Liga Next Level 7 · Puebla, México</div>
+
+<script>
+/* ============================================================
+   Árbol de Navidad en ASCII — se dibuja en vivo en un <canvas>.
+   Escena (cielo, luna, árbol, luces, regalos, nieve, trineo)
+   -> se reduce a una rejilla de celdas -> cada celda es un
+   carácter de color según su brillo.
+   ============================================================ */
+(() => {
+  const cv  = document.getElementById('arbol');
+  const ctx = cv.getContext('2d');
+  const RAMP = ' .,:;i+=*oO#%@';
+  const SHv = 740;                           // alto virtual de la escena
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FONT = '"DejaVu Sans Mono", Consolas, Menlo, "Courier New", monospace';
+
+  // generador pseudo-aleatorio fijo (misma escena siempre)
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  let COLS, ROWS, cellW, cellH, dpr, Wv, k, TS, CX;
+  let sc, sctx, mid, mctx, sm, smctx;          // lienzos auxiliares
+  let stars, lights, snow, gifts;
+  let glowSprites = {};
+
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const pmod = (a, n) => ((a % n) + n) % n;
+
+  function makeGlow(rgb) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, `rgba(${rgb},1)`); r.addColorStop(.35, `rgba(${rgb},.45)`); r.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
+  }
+  const PAL = ['255,80,70', '255,210,80', '90,190,255', '255,140,230', '120,255,150'];
+  PAL.concat(['255,225,120']).forEach(p => glowSprites[p] = makeGlow(p));
+
+  // geometría del árbol (alto fijo; el ancho se escala con TS)
+  const TIERS = 6;
+  const tier = i => { const top = 250 + i * 56; return { top, bot: top + 100, half: (62 + i * 30) * TS }; };
+
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vw = innerWidth, vh = innerHeight;
+    ROWS  = Math.max(48, Math.min(64, Math.round(vh / 13)));
+    cellH = vh / ROWS; cellW = cellH * 0.6;
+    COLS  = Math.ceil(vw / cellW);
+    cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+
+    sc = document.createElement('canvas'); sc.width = COLS * 6; sc.height = ROWS * 10; sctx = sc.getContext('2d');
+    mid = document.createElement('canvas'); mid.width = COLS * 2; mid.height = ROWS * 2; mctx = mid.getContext('2d');
+    sm = document.createElement('canvas'); sm.width = COLS; sm.height = ROWS; smctx = sm.getContext('2d', { willReadFrequently: true });
+    [mctx, smctx].forEach(c => { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; });
+
+    k = sc.height / SHv; Wv = sc.width / k; CX = Wv / 2;
+    TS = Math.max(0.5, Math.min(1, Wv / 600));
+
+    seed = 7;
+    stars = Array.from({ length: Math.round(60 + Wv / 12) }, () => ({ x: rnd() * Wv, y: rnd() * 560, ph: rnd() * 6.28, r: 1 + Math.floor(rnd() * 2) }));
+    lights = Array.from({ length: 48 }, () => {
+      const t = tier(Math.floor(rnd() * TIERS)), y = t.top + 25 + rnd() * (t.bot - t.top - 33);
+      const w = t.half * (y - t.top) / (t.bot - t.top);
+      return { x: CX + (rnd() * 2 - 1) * w * .85, y, ph: rnd() * 6.28, c: PAL[Math.floor(rnd() * 5)] };
+    });
+    const nSnow = Math.min(2.2, Wv / 740);
+    snow = [];
+    [[26, -9, 1.5, 60], [52, -16, 2.2, 45], [104, -30, 3.2, 35]].forEach(([sp, wi, r, n]) => {
+      for (let i = 0; i < Math.round(n * nSnow); i++) snow.push({ x: rnd() * Wv, y: rnd() * SHv, sp, wi, r, ph: rnd() * 6.28 });
+    });
+    gifts = [[-330, 80, 70, '#c82832', '#ffdc78'], [-250, 96, 90, '#3ca0dc', '#fff'], [-170, 70, 60, '#f0be3c', '#c82832'],
+             [100, 84, 74, '#aa50c8', '#ffe68c'], [190, 60, 54, '#32b46e', '#fff'], [250, 70, 64, '#e65a3c', '#fff']]
+      .map(([dx, w, h, c, r]) => ({ x: CX + dx * TS - (dx > 0 ? 0 : w), w, h, c, r }));
+  }
+
+  function santa(g, x, y, t) {
+    for (let i = 0; i < 3; i++) {
+      const rx = x - 150 + i * 46, ry = y + 16 + Math.sin(t * 9 + i) * 4;
+      g.fillStyle = '#784e2d'; g.beginPath(); g.ellipse(rx, ry, 15, 7, 0, 0, 6.3); g.fill();
+      g.strokeStyle = '#784e2d'; g.lineWidth = 4; g.beginPath(); g.moveTo(rx + 13, ry - 4); g.lineTo(rx + 22, ry - 14); g.stroke();
+      g.strokeStyle = '#d2aa6e'; g.lineWidth = 2; g.beginPath();
+      g.moveTo(rx + 22, ry - 14); g.lineTo(rx + 28, ry - 24); g.moveTo(rx + 22, ry - 14); g.lineTo(rx + 17, ry - 24); g.stroke();
+      if (i === 2) { g.fillStyle = '#ff3c3c'; g.beginPath(); g.arc(rx + 23, ry - 12, 3, 0, 6.3); g.fill(); }
+    }
+    g.strokeStyle = '#dcbe64'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 110, y + 18); g.lineTo(x - 8, y + 24); g.stroke();
+    g.fillStyle = '#be1e28'; g.beginPath(); g.moveTo(x - 30, y + 10); g.lineTo(x + 38, y + 4); g.lineTo(x + 46, y + 30); g.lineTo(x + 22, y + 40); g.lineTo(x - 26, y + 40); g.fill();
+    g.strokeStyle = '#ebc85a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 34, y + 46); g.lineTo(x + 40, y + 46); g.stroke();
+    g.fillStyle = '#d21e28'; g.beginPath(); g.ellipse(x + 8, y - 4, 12, 14, 0, 0, 6.3); g.fill();
+    g.fillStyle = '#fad2b4'; g.beginPath(); g.arc(x + 10, y - 18, 6, 0, 6.3); g.fill();
+    g.fillStyle = '#e61e28'; g.beginPath(); g.moveTo(x + 2, y - 22); g.lineTo(x + 12, y - 38); g.lineTo(x + 22, y - 20); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 13, y - 38, 4, 0, 6.3); g.fill();
+  }
+
+  function scene(t) {
+    const g = sctx;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    const sky = g.createLinearGradient(0, 0, 0, SHv);
+    sky.addColorStop(0, 'rgb(8,12,42)'); sky.addColorStop(1, 'rgb(28,52,112)');
+    g.fillStyle = sky; g.fillRect(0, 0, Wv, SHv);
+
+    // estrellas
+    for (const s of stars) {
+      g.fillStyle = `rgba(255,255,230,${(90 + 120 * (.5 + .5 * Math.sin(t * 2.2 + s.ph))) / 255})`;
+      g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.3); g.fill();
+    }
+    // luna creciente
+    const mx = CX + Math.min(Wv * .34, 330), my = 290, mr = 40;
+    g.fillStyle = 'rgba(255,245,200,.07)'; g.beginPath(); g.arc(mx, my, mr + 22, 0, 6.3); g.fill();
+    g.save(); g.beginPath(); g.rect(0, 0, Wv, SHv); g.arc(mx + 22, my - 8, mr, 0, 6.3); g.clip('evenodd');
+    g.fillStyle = '#faf4d7'; g.beginPath(); g.arc(mx, my, mr, 0, 6.3); g.fill(); g.restore();
+
+    // Santa pasa por DETRÁS del árbol (cada 14 s)
+    const tt = t % 14;
+    if (tt >= 3 && tt <= 11) {
+      const u = (tt - 3) / 8;
+      santa(g, -200 + u * (Wv + 420), 360 - 70 * Math.sin(u * Math.PI) + 18 * Math.sin(u * 9), t);
+    }
+    // árbol
+    g.fillStyle = '#5c3a22'; g.fillRect(CX - 20, 630, 40, 40);
+    for (let i = TIERS - 1; i >= 0; i--) {
+      const { top, bot, half } = tier(i);
+      g.fillStyle = '#0e603e'; g.beginPath(); g.moveTo(CX, top); g.lineTo(CX - half, bot); g.lineTo(CX + half, bot); g.fill();
+      g.fillStyle = '#1a8454'; g.beginPath(); g.moveTo(CX, top); g.lineTo(CX - half * .55, bot); g.lineTo(CX + half * .55, bot); g.fill();
+      g.strokeStyle = 'rgba(8,70,46,.6)'; g.lineWidth = 3;
+      for (let j = 1; j <= 5; j++) {
+        const yb = top + (bot - top) * j / 5.5, wb = half * (yb - top) / (bot - top);
+        g.beginPath(); g.moveTo(CX - wb, yb); g.lineTo(CX + wb, yb); g.stroke();
+      }
+      g.strokeStyle = 'rgba(210,235,240,.5)'; g.beginPath(); g.moveTo(CX, top); g.lineTo(CX - half, bot); g.stroke();
+    }
+    // estrella de la punta
+    const sp = 1 + .08 * Math.sin(t * 5);
+    g.fillStyle = '#ffe06e'; g.beginPath();
+    for (let j = 0; j < 10; j++) {
+      const a = -Math.PI / 2 + j * Math.PI / 5, r = (j % 2 ? 11 : 26) * sp;
+      g[j ? 'lineTo' : 'moveTo'](CX + r * Math.cos(a), 236 + r * Math.sin(a));
+    }
+    g.closePath(); g.fill();
+
+    // suelo nevado + regalos
+    const edge = x => 668 + 8 * Math.sin(x / 38) + 4 * Math.sin(x / 11);
+    for (const [off, col] of [[0, '#cee2f4'], [36, '#96b8de']]) {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, SHv);
+      for (let x = 0; x <= Wv; x += 6) g.lineTo(x, edge(x) + off);
+      g.lineTo(Wv, SHv); g.fill();
+    }
+    for (const b of gifts) {
+      const y1 = 700, y0 = y1 - b.h;
+      g.fillStyle = b.c; g.fillRect(b.x, y0, b.w, b.h);
+      g.fillStyle = b.r; g.fillRect(b.x + b.w / 2 - 6, y0, 12, b.h); g.fillRect(b.x, y0 + b.h / 2 - 6, b.w, 12);
+      g.strokeStyle = b.r; g.lineWidth = 4;
+      g.beginPath(); g.ellipse(b.x + b.w / 2 - 7, y0 - 6, 7, 8, 0, 0, 6.3); g.ellipse(b.x + b.w / 2 + 7, y0 - 6, 7, 8, 0, 0, 6.3); g.stroke();
+    }
+    // nieve (3 capas)
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    for (const s of snow) {
+      const x = pmod(s.x + s.wi * t + 12 * Math.sin(t * 1.3 + s.ph), Wv), y = pmod(s.y + s.sp * t, SHv);
+      g.beginPath(); g.arc(x, y, s.r, 0, 6.3); g.fill();
+    }
+    // luces con brillo (parpadeo + "ola" que recorre el árbol)
+    g.globalCompositeOperation = 'lighter';
+    for (const l of lights) {
+      const a = (.35 + .65 * (.5 + .5 * Math.sin(t * 3.4 + l.ph)) * (.6 + .4 * Math.sin(t * 2 - l.y / 60))) * 1.1;
+      g.globalAlpha = Math.min(1, a); g.drawImage(glowSprites[l.c], l.x - 20, l.y - 20, 40, 40);
+    }
+    g.globalAlpha = Math.min(1, .85 + .2 * Math.sin(t * 5));
+    g.drawImage(glowSprites['255,225,120'], CX - 52, 236 - 52, 104, 104);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+
+  function frame(t) {
+    scene(t);
+    mctx.drawImage(sc, 0, 0, mid.width, mid.height);        // reducción en 2 pasos
+    smctx.drawImage(mid, 0, 0, COLS, ROWS);
+    const d = smctx.getImageData(0, 0, COLS, ROWS).data;
+
+    const W = cv.width, H = cv.height, cw = W / COLS, ch = H / ROWS;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = .22; ctx.imageSmoothingEnabled = false;   // fondo tenue de color
+    ctx.drawImage(sm, 0, 0, W, H); ctx.globalAlpha = 1;
+
+    ctx.font = `bold ${ch * .98}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const n = RAMP.length - 1;
+    for (let r = 0, p = 0; r < ROWS; r++) {
+      const cy = (r + .52) * ch;
+      for (let c = 0; c < COLS; c++, p += 4) {
+        const R = d[p], G = d[p + 1], B = d[p + 2];
+        const lum = (.299 * R + .587 * G + .114 * B) / 255;
+        const idx = Math.min(n, Math.floor(Math.pow(lum, .62) * n * 1.15));
+        if (!idx) continue;
+        ctx.fillStyle = `rgb(${Math.min(255, R * 1.35 + 18) | 0},${Math.min(255, G * 1.35 + 18) | 0},${Math.min(255, B * 1.35 + 18) | 0})`;
+        ctx.fillText(RAMP[idx], (c + .5) * cw, cy);
+      }
+    }
+  }
+
+  // bucle ~30 fps (se pausa solo cuando la pestaña no está visible)
+  let last = 0;
+  function loop(now) {
+    if (now - last >= 33) { last = now; frame(now / 1000); }
+    requestAnimationFrame(loop);
+  }
+  function start() {
+    build();
+    if (reduce) frame(6.5);          // sin movimiento si el usuario lo pidió
+  }
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(start, 150); });
+  start();
+  if (!reduce) requestAnimationFrame(loop);
+})();
+</script>
 
 </body>
 </html>
