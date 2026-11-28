@@ -486,7 +486,7 @@
       g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.3); g.fill();
     }
     // luna creciente
-    const mx = CX + Math.min(Wv * .33, 290), my = 254, mr = Math.min(35, Wv * .075);
+    const mr = Math.min(35, Wv * .075), mx = Wv - mr - 23, my = 61;
     g.fillStyle = 'rgba(255,245,200,.07)'; g.beginPath(); g.arc(mx, my, mr + 22, 0, 6.3); g.fill();
     g.save(); g.beginPath(); g.rect(0, 0, Wv, SHv); g.arc(mx + mr * .57, my - mr * .31, mr, 0, 6.3); g.clip('evenodd');
     g.fillStyle = '#faf4d7'; g.beginPath(); g.arc(mx, my, mr, 0, 6.3); g.fill(); g.restore();
