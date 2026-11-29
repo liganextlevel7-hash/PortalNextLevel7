@@ -240,7 +240,7 @@
 
 <script>
 /* ============================================================
-   Árbol de Navidad en ASCII — se dibuja en vivo en un <canvas>.
+   Escena navideña con pino fotográfico y animaciones en canvas.
    Escena (cielo, luna, árbol, luces, regalos, nieve, trineo)
    -> se reduce a una rejilla de celdas -> cada celda es un
    carácter de color según su brillo.
@@ -263,6 +263,8 @@
   let sc, sctx, mid, mctx, sm, smctx;          // lienzos auxiliares
   let stars, lights, gifts, branches;
   const treeTop = 182, treeBase = 708;
+  const anchoFoto = () => (treeBase - treeTop) * 1.10 * TS *
+    (treePhoto.naturalWidth && treePhoto.naturalHeight ? treePhoto.naturalWidth / treePhoto.naturalHeight : .66);
   let glowSprites = {};
 
   const pmod = (a, n) => ((a % n) + n) % n;
@@ -316,7 +318,7 @@
   document.querySelector('.esferas').append(...esferas);
 
   function build() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const { width: vw, height: vh } = cv.getBoundingClientRect();
     ROWS  = Math.max(66, Math.min(95, Math.round(vh / 7)));
     cellH = vh / ROWS; cellW = cellH * 0.6;
@@ -329,7 +331,7 @@
     [mctx, smctx].forEach(c => { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; });
 
     k = sc.height / SHv; Wv = sc.width / k; CX = Wv / 2;
-    TS = Math.min(1, Wv / 630);
+    TS = Math.min(1, Wv / 490);
     ubicarEsferas(vh, vw);
 
     seed = 7;
@@ -518,8 +520,13 @@
 
     if (treePhoto.naturalWidth) {
       const height = treeBase - treeTop;
-      const width = height * treePhoto.naturalWidth / treePhoto.naturalHeight * TS;
+      const width = anchoFoto();
+      g.save();
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.filter = 'brightness(1.18) contrast(1.12)';
       g.drawImage(treePhoto, CX - width / 2, treeTop, width, height);
+      g.restore();
     } else {
       g.fillStyle = '#5c3a22'; g.fillRect(CX - 17, 634, 34, 45);
       for (let i = TIERS - 1; i >= 0; i--) {
@@ -585,10 +592,14 @@
     g.globalCompositeOperation = 'lighter';
     for (const l of lights) {
       const a = (.35 + .65 * (.5 + .5 * Math.sin(t * 3.4 + l.ph)) * (.6 + .4 * Math.sin(t * 2 - l.y / 60))) * 1.1;
-      g.globalAlpha = Math.min(1, a); g.drawImage(glowSprites[l.c], l.x - 17, l.y - 17, 34, 34);
+      g.globalAlpha = Math.min(.53, a * .53);
+      g.drawImage(glowSprites[l.c], l.x - 8, l.y - 8, 16, 16);
+      g.globalAlpha = Math.min(1, .55 + a * .4);
+      g.fillStyle = `rgb(${l.c})`;
+      g.beginPath(); g.arc(l.x, l.y, 1.35, 0, Math.PI * 2); g.fill();
     }
-    g.globalAlpha = Math.min(1, .85 + .2 * Math.sin(t * 5));
-    g.drawImage(glowSprites['255,225,120'], CX - 52, 165 - 52, 104, 104);
+    g.globalAlpha = .58 + .13 * Math.sin(t * 5);
+    g.drawImage(glowSprites['255,225,120'], CX - 37, 165 - 37, 74, 74);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
 
@@ -620,7 +631,7 @@
         ctx.fillStyle = `rgb(${Math.min(255, R * 1.35 + 18) | 0},${Math.min(255, G * 1.35 + 18) | 0},${Math.min(255, B * 1.35 + 18) | 0})`;
         const x = (c + .5) / COLS * Wv;
         const y = (r + .52) / ROWS * SHv;
-        const overTree = treePhoto.naturalWidth && y >= treeTop && y <= treeBase && Math.abs(x - CX) <= 175 * TS;
+        const overTree = y >= treeTop - 22 && y <= treeBase + 4 && Math.abs(x - CX) <= anchoFoto() / 2 + cellW / k;
         if (overTree) continue;
         ctx.globalAlpha = .57;
         ctx.fillText(RAMP[idx], (c + .5) * cw, cy);
